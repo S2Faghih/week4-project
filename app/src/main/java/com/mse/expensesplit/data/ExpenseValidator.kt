@@ -21,6 +21,12 @@ object ExpenseValidator {
         } else {
             null
         }
-        return ExpenseErrors(amount = amountError)
+        val memberIds = members.map { it.id }.toSet()
+        val participantsError = if (participantIds.none { it in memberIds }) {
+            "Choose at least one participant."
+        } else {
+            null
+        }
+        return ExpenseErrors(amount = amountError, participants = participantsError)
     }
 }
