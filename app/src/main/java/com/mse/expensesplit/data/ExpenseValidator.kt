@@ -14,5 +14,13 @@ object ExpenseValidator {
         payerId: String?,
         participantIds: List<String>,
         members: List<Member>
-    ): ExpenseErrors = ExpenseErrors()
+    ): ExpenseErrors {
+        val amount = amountText.toLongOrNull()
+        val amountError = if (amount == null || amount <= 0) {
+            "The amount must be more than zero."
+        } else {
+            null
+        }
+        return ExpenseErrors(amount = amountError)
+    }
 }
