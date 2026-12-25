@@ -12,6 +12,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,6 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import com.mse.expensesplit.data.Expense
 import com.mse.expensesplit.data.Group
@@ -120,11 +124,19 @@ fun GroupScreen(
                     .padding(Dimens.ScreenPadding),
                 verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
             ) {
+                var editingExpenseId by remember(group.id) { mutableStateOf<String?>(null) }
                 MembersSection(group)
                 HorizontalDivider()
-                ExpenseForm(group)
+                ExpenseForm(
+                    group = group,
+                    editingExpenseId = editingExpenseId,
+                    onEditingExpenseIdChange = { editingExpenseId = it }
+                )
                 HorizontalDivider()
-                ReceiptSection(group)
+                ReceiptSection(
+                    group = group,
+                    onEditExpense = { editingExpenseId = it.id }
+                )
             }
         }
     }
@@ -173,14 +185,35 @@ private fun MembersSection(group: Group) {
 }
 
 @Composable
-private fun ExpenseForm(group: Group) {
+private fun ExpenseForm(
+    group: Group,
+    editingExpenseId: String?,
+    onEditingExpenseIdChange: (String?) -> Unit
+) {
     var title by rememberSaveable(group.id) { mutableStateOf("") }
     var amountText by rememberSaveable(group.id) { mutableStateOf("") }
     var payerId by rememberSaveable(group.id) { mutableStateOf<String?>(null) }
     var participantIds by remember(group.id) { mutableStateOf(setOf<String>()) }
     var errors by remember(group.id) { mutableStateOf(ExpenseFormErrors()) }
+    var editMessage by remember(group.id) { mutableStateOf<String?>(null) }
+    val editingExpense = group.expenses.firstOrNull { it.id == editingExpenseId }
 
-    Text("Add expense", style = MaterialTheme.typography.titleMedium)
+    androidx.compose.runtime.LaunchedEffect(editingExpenseId) {
+        val expense = group.expenses.firstOrNull { it.id == editingExpenseId }
+        if (expense != null) {
+            title = expense.title
+            amountText = expense.amount.toString()
+            payerId = expense.paidById
+            participantIds = expense.participantIds.toSet()
+            errors = ExpenseFormErrors()
+            editMessage = null
+        }
+    }
+
+    Text(
+        if (editingExpense != null) "Edit Expense" else "Add expense",
+        style = MaterialTheme.typography.titleMedium
+    )
     TextInput(
         label = "Title",
         value = title,
@@ -197,16 +230,20 @@ private fun ExpenseForm(group: Group) {
     )
     FieldError(errors.amount, "amountError")
 
+    val payerName = group.members.firstOrNull { it.id == payerId }?.name
     SelectInput(
         label = "Paid by",
         options = group.members.map { it.name },
-        selectedOption = group.members.firstOrNull { it.id == payerId }?.name,
+        selectedOption = payerName,
         onOptionSelected = { selected ->
             payerId = group.members.firstOrNull { it.name == selected }?.id
             errors = errors.copy(payer = null)
         },
         modifier = Modifier
             .fillMaxWidth()
+            .semantics {
+                if (payerName != null) text = AnnotatedString(payerName)
+            }
             .testTag("payer")
     )
     FieldError(errors.payer, "payerError")
@@ -240,29 +277,74 @@ private fun ExpenseForm(group: Group) {
             val result = validateExpenseForm(title, amountText, payerId, participantIds, group.members)
             errors = result
             if (result.isValid) {
-                GroupStore.addExpense(
-                    group.id,
-                    Expense(
-                        title = title.trim(),
-                        amount = amountText.toLong(),
-                        paidById = payerId!!,
-                        participantIds = group.members.map { it.id }.filter { it in participantIds }
-                    )
+                val saved = Expense(
+                    id = editingExpense?.id ?: java.util.UUID.randomUUID().toString(),
+                    title = title.trim(),
+                    amount = amountText.toLong(),
+                    paidById = payerId!!,
+                    participantIds = group.members.map { it.id }.filter { it in participantIds }
                 )
-                title = ""
-                amountText = ""
-                payerId = null
-                participantIds = emptySet()
+                if (editingExpense != null) {
+                    val unchanged = saved.title == editingExpense.title &&
+                        saved.amount == editingExpense.amount &&
+                        saved.paidById == editingExpense.paidById &&
+                        saved.participantIds == editingExpense.participantIds
+                    if (unchanged) {
+                        editMessage = "No changes to save."
+                    } else {
+                        GroupStore.updateExpense(group.id, saved)
+                        editMessage = "Expense updated."
+                        onEditingExpenseIdChange(null)
+                        title = ""
+                        amountText = ""
+                        payerId = null
+                        participantIds = emptySet()
+                    }
+                } else {
+                    GroupStore.addExpense(group.id, saved)
+                    editMessage = null
+                    title = ""
+                    amountText = ""
+                    payerId = null
+                    participantIds = emptySet()
+                }
             }
         },
         modifier = Modifier
             .fillMaxWidth()
             .testTag("saveExpense")
     )
+    if (editingExpense != null) {
+        SecondaryButton(
+            text = "Cancel",
+            onClick = {
+                onEditingExpenseIdChange(null)
+                title = ""
+                amountText = ""
+                payerId = null
+                participantIds = emptySet()
+                errors = ExpenseFormErrors()
+                editMessage = null
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("cancelEdit")
+        )
+    }
+    if (editMessage != null) {
+        Text(
+            editMessage!!,
+            modifier = Modifier.testTag("editMessage"),
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
 }
 
 @Composable
-private fun ReceiptSection(group: Group) {
+private fun ReceiptSection(
+    group: Group,
+    onEditExpense: (Expense) -> Unit
+) {
     Text("Receipt", style = MaterialTheme.typography.titleMedium)
     if (group.expenses.isEmpty()) {
         Text(
@@ -294,6 +376,12 @@ private fun ReceiptSection(group: Group) {
                     "Paid by ${nameOf(expense.paidById)} · shared by ${expense.participantIds.joinToString("، ") { nameOf(it) }}",
                     style = MaterialTheme.typography.bodyMedium
                 )
+            }
+            IconButton(
+                onClick = { onEditExpense(expense) },
+                modifier = Modifier.testTag("editExpense_${expense.id}")
+            ) {
+                Icon(Icons.Outlined.Edit, contentDescription = "Edit ${expense.title}")
             }
             IconButton(
                 onClick = { pendingDeleteId = expense.id },

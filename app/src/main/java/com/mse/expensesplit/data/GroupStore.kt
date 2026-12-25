@@ -45,6 +45,12 @@ object GroupStore {
         updateGroup(groupId) { it.copy(expenses = it.expenses + expense) }
     }
 
+    fun updateExpense(groupId: String, expense: Expense) {
+        updateGroup(groupId) { group ->
+            group.copy(expenses = group.expenses.map { if (it.id == expense.id) expense else it })
+        }
+    }
+
     fun removeExpense(groupId: String, expenseId: String) {
         updateGroup(groupId) { it.copy(expenses = it.expenses.filterNot { it.id == expenseId }) }
     }
