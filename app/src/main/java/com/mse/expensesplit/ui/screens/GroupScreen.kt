@@ -10,12 +10,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -268,18 +274,61 @@ private fun ReceiptSection(group: Group) {
     }
 
     val nameOf: (String) -> String = { id -> group.members.firstOrNull { it.id == id }?.name ?: "?" }
+    var pendingDeleteId by remember(group.id) { mutableStateOf<String?>(null) }
+    val pendingExpense = group.expenses.firstOrNull { it.id == pendingDeleteId }
 
     group.expenses.forEach { expense ->
-        Column(modifier = Modifier.testTag("receiptRow")) {
-            Text(
-                "${expense.title}: ${formatTomans(expense.amount)}",
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Text(
-                "Paid by ${nameOf(expense.paidById)} · shared by ${expense.participantIds.joinToString("، ") { nameOf(it) }}",
-                style = MaterialTheme.typography.bodyMedium
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("receiptRow"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "${expense.title}: ${formatTomans(expense.amount)}",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    "Paid by ${nameOf(expense.paidById)} · shared by ${expense.participantIds.joinToString("، ") { nameOf(it) }}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            IconButton(
+                onClick = { pendingDeleteId = expense.id },
+                modifier = Modifier.testTag("deleteExpense_${expense.id}")
+            ) {
+                Icon(Icons.Outlined.Delete, contentDescription = "Delete ${expense.title}")
+            }
         }
+    }
+
+    if (pendingExpense != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDeleteId = null },
+            title = { Text("Delete expense?") },
+            text = { Text("Remove ${pendingExpense.title} from the receipt?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        GroupStore.removeExpense(group.id, pendingExpense.id)
+                        pendingDeleteId = null
+                    },
+                    modifier = Modifier.testTag("deleteConfirm")
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingDeleteId = null },
+                    modifier = Modifier.testTag("deleteCancel")
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 
     Text(
