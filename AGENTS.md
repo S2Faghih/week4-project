@@ -28,6 +28,16 @@ Use `installDebug` when an emulator or Android device is connected. For setup or
 
 For the end-to-end check, create a group and add Sara, Ali, and Nima. Submit an incomplete expense and verify that the relevant fields show errors and the receipt stays empty. Then save a 90,000-toman taxi expense paid by Sara and shared by all three. The receipt should list the expense, show a total of 90,000 tomans, and show Ali and Nima each paying Sara 30,000 tomans.
 
+## Test protection
+
+Do not modify, delete, skip, or ignore any file under
+app/src/test or app/src/androidTest unless I explicitly ask.
+
+Never weaken an assertion.
+
+After changing production code, run
+./gradlew :app:testDebugUnitTest and report the real output.
+
 ## Submission
 
 The demo video is required. Have your coding agent run the end-to-end check on an emulator or Android device and record the screen with ADB. The recording should show group creation, adding members, form validation, and the saved expense and transfers on the receipt.
