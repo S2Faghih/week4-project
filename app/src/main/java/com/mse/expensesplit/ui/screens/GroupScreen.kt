@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -357,9 +358,35 @@ private fun ReceiptSection(
 
     val nameOf: (String) -> String = { id -> group.members.firstOrNull { it.id == id }?.name ?: "?" }
     var pendingDeleteId by remember(group.id) { mutableStateOf<String?>(null) }
+    var payerFilterId by remember(group.id) { mutableStateOf<String?>(null) }
     val pendingExpense = group.expenses.firstOrNull { it.id == pendingDeleteId }
+    val visibleExpenses = if (payerFilterId == null) {
+        group.expenses
+    } else {
+        group.expenses.filter { it.paidById == payerFilterId }
+    }
 
-    group.expenses.forEach { expense ->
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+    ) {
+        FilterChip(
+            selected = payerFilterId == null,
+            onClick = { payerFilterId = null },
+            label = { Text("All") },
+            modifier = Modifier.testTag("payerFilter_All")
+        )
+        group.members.forEach { member ->
+            FilterChip(
+                selected = payerFilterId == member.id,
+                onClick = { payerFilterId = member.id },
+                label = { Text(member.name) },
+                modifier = Modifier.testTag("payerFilter_${member.name}")
+            )
+        }
+    }
+
+    visibleExpenses.forEach { expense ->
         Row(
             modifier = Modifier
                 .fillMaxWidth()

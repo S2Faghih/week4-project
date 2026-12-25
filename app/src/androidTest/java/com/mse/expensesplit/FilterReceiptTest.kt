@@ -64,14 +64,17 @@ class FilterReceiptTest {
 
         rule.onNodeWithText("Taxi: 90,000 tomans").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Dinner: 60,000 tomans").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Total: 150,000 tomans").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Nima pays Sara 40,000 tomans").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Nima pays Ali 10,000 tomans").performScrollTo().assertIsDisplayed()
 
         rule.onNodeWithTag("payerFilter_Sara").performScrollTo().performClick()
 
         rule.onNodeWithText("Taxi: 90,000 tomans").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Dinner: 60,000 tomans").assertIsNotDisplayed()
         rule.onNodeWithText("Total: 150,000 tomans").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Ali pays Sara 30,000 tomans").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Nima pays Sara 30,000 tomans").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Nima pays Sara 40,000 tomans").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Nima pays Ali 10,000 tomans").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -102,15 +105,22 @@ class FilterReceiptTest {
 
         rule.setContent { ExpenseSplitTheme { GroupScreen(group.id) } }
 
+        rule.onNodeWithText("Taxi: 90,000 tomans").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Dinner: 60,000 tomans").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Total: 150,000 tomans").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Ali pays Sara 15,000 tomans").performScrollTo().assertIsDisplayed()
+
         rule.onNodeWithTag("payerFilter_Ali").performScrollTo().performClick()
         rule.onNodeWithText("Dinner: 60,000 tomans").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Taxi: 90,000 tomans").assertIsNotDisplayed()
+        rule.onNodeWithText("Total: 150,000 tomans").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Ali pays Sara 15,000 tomans").performScrollTo().assertIsDisplayed()
 
         rule.onNodeWithTag("payerFilter_All").performScrollTo().performClick()
 
         rule.onNodeWithText("Taxi: 90,000 tomans").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Dinner: 60,000 tomans").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Total: 150,000 tomans").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Ali pays Sara 10,000 tomans").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Ali pays Sara 15,000 tomans").performScrollTo().assertIsDisplayed()
     }
 }
